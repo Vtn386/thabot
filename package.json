@@ -7,6 +7,6 @@
   },
   "dependencies": {
     "express": "^4.19.2",
-    "noblox.js": "^5.15.0"
+    "noblox.js": "latest"
   }
 }
