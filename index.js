@@ -8,6 +8,17 @@ const COOKIE = (process.env.ROBLOX_COOKIE || "").trim().replace(/^["']|["']$/g, 
 const API_SIFRE = (process.env.API_SIFRE || "").trim();
 const WEBHOOK_URL = (process.env.DISCORD_WEBHOOK_URL || "").trim();
 
+function getLicenses() {
+  try {
+    if (process.env.LICENSES_JSON) {
+      return JSON.parse(process.env.LICENSES_JSON);
+    }
+  } catch (err) {
+    console.error("LICENSES_JSON parse hatasi:", err.message);
+  }
+  return {};
+}
+
 async function girisYap() {
   if (!COOKIE) {
     console.error("HATA: ROBLOX_COOKIE ortam degiskeni bos.");
@@ -81,6 +92,30 @@ async function discordLogGonder({ hedefKullaniciAdi, hedefUserId, eskiRutbe, yen
     console.error("DISCORD LOG HATASI:", err.message || err);
   }
 }
+
+app.post("/verify-license", (req, res) => {
+  const { key, placeId } = req.body || {};
+  const cleanKey = typeof key === "string" ? key.trim() : "";
+  const numPlaceId = Number(placeId);
+
+  if (!cleanKey || !numPlaceId) {
+    return res.status(400).json({ valid: false, reason: "Eksik lisans veya PlaceId." });
+  }
+
+  const licenses = getLicenses();
+  const record = licenses[cleanKey];
+
+  if (!record || record.active !== true) {
+    return res.json({ valid: false, reason: "Lisans gecersiz veya iptal edilmis." });
+  }
+
+  const allowedPlaces = Array.isArray(record.placeIds) ? record.placeIds.map(Number) : [];
+  if (!allowedPlaces.includes(numPlaceId)) {
+    return res.json({ valid: false, reason: "Bu lisans bu PlaceId icin tanimli degil." });
+  }
+
+  return res.json({ valid: true, reason: "Lisans onaylandi." });
+});
 
 app.post("/setrank", async (req, res) => {
   const { sifre, groupId, userId, rank, username, verenKisi } = req.body || {};
